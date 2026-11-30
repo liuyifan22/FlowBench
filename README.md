@@ -487,11 +487,16 @@ python training/merge_lora.py outputs/runs/procthor_v11_som_1A
 If you use this dataset, please cite:
 
 ```bibtex
-@misc{liu2026flowbench,
-  title        = {FlowBench: Counterfactual Imagination Training for Spatial Intelligence},
-  author       = {Liu, Yifan and Zhang, Baihan and Aw, Khai Loong and Kotar, Klemen and Yamins, Daniel L. K.},
-  year         = {2026},
-  howpublished = {\url{https://github.com/liuyifan22/FlowBench}},
-  note         = {Yifan Liu, Baihan Zhang, Khai Loong Aw, and Klemen Kotar contributed equally}
+@article{liu2026flowbench,
+  title={FlowBench: Counterfactual Imagination Training for Spatial Intelligence},
+  author={Liu, Yifan and Zhang, Baihan and Aw, Khai Loong and Kotar, Klemen and Yamins, Daniel LK},
+  journal={arXiv preprint arXiv:2611.03937},
+  year={2026}
 }
 ```
+
+## Acknowledgement
+
+We are grateful to the community for their efforts to improve our benchmark.
+
+In particular, we thank V Syed Ateef Quadri (@SyedAteef1) for identifying a systematic bug in Sim generation in the Closest-three category and submitting a pull request, which is now part of the code. 
