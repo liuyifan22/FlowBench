@@ -93,7 +93,10 @@ def build_closest_three_flip_pool(
     *,
     require_flip: bool = True,
 ) -> Optional[dict[str, Any]]:
-    """Pool of 6 from before/after top-3 (+pad). Default requires a top-3 set flip."""
+    """Pool of 6 from before/after top-3 (+pad). Default requires a top-3 set flip.
+
+    The before/after answers and the flip are judged on the 6 shown objects.
+    """
     before = _find_obj(event0, move.object_id)
     after = _find_obj(event1, move.object_id)
     if not before or not after:
@@ -104,11 +107,6 @@ def build_closest_three_flip_pool(
         return None
     top0 = _top_ids(scored0, CLOSEST_THREE_ANSWER)
     top1 = _top_ids(scored1, CLOSEST_THREE_ANSWER)
-    flipped = set(top0) != set(top1)
-    if require_flip and not flipped:
-        return None
-    if (not require_flip) and flipped:
-        return None
 
     # Prefer union of the two top-3 sets, then pad from after-nearest.
     # Re-apply type caps on the merged pool (each scored list is capped alone,
@@ -129,25 +127,22 @@ def build_closest_three_flip_pool(
     pool_objs = take_with_anchor_type_caps(pool_objs_ordered, n=CLOSEST_THREE_POOL)
     if len(pool_objs) < CLOSEST_THREE_POOL:
         return None
-    # Answer must be the after top-3, restricted to objects that remain in pool.
-    pool_id_set = {o["objectId"] for o in pool_objs}
-    answer_ids = [i for i in top1 if i in pool_id_set]
-    if len(answer_ids) < CLOSEST_THREE_ANSWER:
-        # Pad answer from after-nearest remaining in pool.
-        for _, o in scored1:
-            oid = o["objectId"]
-            if oid in pool_id_set and oid not in answer_ids:
-                answer_ids.append(oid)
-            if len(answer_ids) >= CLOSEST_THREE_ANSWER:
-                break
-    if len(answer_ids) < CLOSEST_THREE_ANSWER:
+    # Rank the 6 shown objects themselves (same distances as candidate_distances):
+    # top0/top1 can miss a pool object hidden in one frame or dropped by the type cap.
+    def nearest_in_pool(pos: dict[str, float]) -> list[str]:
+        ranked = sorted(pool_objs, key=lambda o: _dist(pos, o["position"]))
+        return [o["objectId"] for o in ranked[:CLOSEST_THREE_ANSWER]]
+
+    before_ids = nearest_in_pool(before["position"])
+    answer_ids = nearest_in_pool(after["position"])
+    flipped = set(before_ids) != set(answer_ids)
+    if flipped != require_flip:
         return None
-    answer_ids = answer_ids[:CLOSEST_THREE_ANSWER]
     return {
         "pool_objs": pool_objs,
         "answer_ids": answer_ids,
-        "before_ids": top0,
-        "after_ids": top1,
+        "before_ids": before_ids,
+        "after_ids": answer_ids,
         "flipped": flipped,
     }
 
